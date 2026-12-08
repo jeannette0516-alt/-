@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>擲雙骰子大對決｜大富翁技能版</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif; }
+    body {
+      margin: 0; padding: 20px;
+      background: linear-gradient(135deg, #0f172a, #1e1b4b);
+      color: #f8fafc; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .top-bar { width: 100%; max-width: 900px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .back-btn {
+      text-decoration: none; color: #38bdf8; background: rgba(56, 189, 248, 0.15);
+      padding: 8px 16px; border-radius: 8px; border: 1px solid #38bdf8; font-weight: bold; transition: 0.2s;
+    }
+    .back-btn:hover { background: #38bdf8; color: #0f172a; }
+    h1 { margin: 0; font-size: 1.8rem; text-shadow: 0 0 15px rgba(56, 189, 248, 0.6); text-align: center; }
+
+    .container { width: 100%; max-width: 900px; display: grid; gap: 20px; }
+    .card {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 16px; padding: 20px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    }
+
+    /* 狀態與Buff顯示 */
+    .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .player-box { padding: 15px; border-radius: 12px; background: rgba(15, 23, 42, 0.7); border: 2px solid #3b82f6; }
+    .cpu-box { padding: 15px; border-radius: 12px; background: rgba(15, 23, 42, 0.7); border: 2px solid #ef4444; }
+    .buff-tag {
+      display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 20px;
+      font-size: 0.85rem; font-weight: bold; background: #334155; color: #cbd5e1;
+    }
+
+    /* 大富翁地圖 12格 */
+    .board {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px;
+    }
+    .tile {
+      border-radius: 12px; padding: 12px 8px; text-align: center; position: relative;
+      border: 2px solid rgba(255,255,255,0.15); min-height: 85px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .tile-title { font-weight: bold; font-size: 0.95rem; }
+    .tile-desc { font-size: 0.75rem; opacity: 0.9; }
+    .t-start { background: #1e293b; border-color: #94a3b8; }
+    .t-normal { background: #1e293b; }
+    .t-purple { background: rgba(147, 51, 234, 0.35); border-color: #a855f7; }
+    .t-blue { background: rgba(2, 132, 199, 0.35); border-color: #38bdf8; }
+    .t-red { background: rgba(220, 38, 38, 0.35); border-color: #f87171; }
+    .t-gold { background: rgba(217, 119, 6, 0.35); border-color: #fbbf24; }
+
+    .tokens { display: flex; justify-content: center; gap: 6px; margin-top: 5px; font-size: 1.2rem; }
+    .token-p { background: #2563eb; padding: 2px 6px; border-radius: 6px; font-size: 0.8rem; }
+    .token-c { background: #dc2626; padding: 2px 6px; border-radius: 6px; font-size: 0.8rem; }
+
+    /* 骰子區 */
+    .dice-arena { display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap; gap: 20px; text-align: center; }
+    .dice-pair { display: flex; gap: 12px; justify-content: center; margin: 10px 0; }
+    .die {
+      width: 64px; height: 64px; background: #f8fafc; color: #0f172a;
+      border-radius: 14px; font-size: 2rem; font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 0 #94a3b8; transition: transform 0.2s;
+    }
+    .rolling { animation: shake 0.35s infinite; }
+    @keyframes shake {
+      0% { transform: rotate(0deg) scale(1.05); }
+      25% { transform: rotate(12deg); }
+      50% { transform: rotate(-12deg); }
+      75% { transform: rotate(8deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .roll-btn {
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white;
+      border: none; padding: 14px 36px; font-size: 1.2rem; font-weight: bold;
+      border-radius: 12px; cursor: pointer; box-shadow: 0 5px 15px rgba(139, 92, 246, 0.4);
+      transition: 0.2s;
+    }
+    .roll-btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.1); }
+    .roll-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .log-box {
+      background: #090d16; border-radius: 12px; padding: 15px; height: 150px;
+      overflow-y: auto; font-size: 0.95rem; line-height: 1.6; border: 1px solid #334155;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.85rem; margin-top: 10px; }
+    .legend span { padding: 4px 10px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <a href="index.html" class="back-btn">⬅ 返回遊戲基地</a>
+    <h1>🎲 擲雙骰子大對決｜大富翁技能版</h1>
+    <div style="width: 110px;"></div>
+  </div>
+
+  <div class="container">
+    <!-- 雙方戰況 -->
+    <div class="card status-grid">
+      <div class="player-box">
+        <div><strong>🧑 冒險者（你）</strong>｜進度：<span id="p-lap">第 1 圈</span>（第 <span id="p-pos">0</span>/12 格）</div>
+        <div>勝場數：<strong id="p-wins">0</strong> 勝</div>
+        <div id="p-buff" class="buff-tag">狀態：無特殊技能</div>
+      </div>
+      <div class="cpu-box">
+        <div><strong>🤖 電腦魔王</strong>｜進度：<span id="c-lap">第 1 圈</span>（第 <span id="c-pos">0</span>/12 格）</div>
+        <div>勝場數：<strong id="c-wins">0</strong> 勝</div>
+        <div id="c-buff" class="buff-tag">狀態：正常</div>
+      </div>
+    </div>
+
+    <!-- 擲骰區 -->
+    <div class="card" style="text-align: center;">
+      <div class="dice-arena">
+        <div>
+          <div>🧑 你的雙骰（總和：<strong id="p-total">-</strong>）</div>
+          <div class="dice-pair">
+            <div class="die" id="p-d1">?</div>
+            <div class="die" id="p-d2">?</div>
+          </div>
+        </div>
+        <div>
+          <button id="roll-btn" class="roll-btn" onclick="playRound()">🎲 擲出雙骰！</button>
+          <div style="margin-top:8px; font-size:0.85rem; color:#94a3b8;">規則：豹子(雙同點)最大 ＞ 點數總和｜贏家前進格數，先跑完 2 圈奪冠！</div>
+        </div>
+        <div>
+          <div>🤖 電腦雙骰（總和：<strong id="c-total">-</strong>）</div>
+          <div class="dice-pair">
+            <div class="die" id="c-d1">?</div>
+            <div class="die" id="c-d2">?</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 大富翁棋盤 -->
+    <div class="card">
+      <div style="font-weight: bold; margin-bottom: 8px;">🗺️ 冒險地圖（12格 × 2圈 = 24步奪冠）</div>
+      <div class="board" id="board"></div>
+      <div class="legend">
+        <span class="t-purple">🟣 魔法紫(3回合)：一顆必6點</span>
+        <span class="t-blue">🔵 星空藍(1回合)：必擲出豹子</span>
+        <span class="t-red">🔴 異常紅(1回合)：電腦不前進</span>
+        <span class="t-gold">🟡 幸運金(3回合)：電腦重擲非豹子</span>
+      </div>
+    </div>
+
+    <!-- 系統播報 -->
+    <div class="card">
+      <div style="font-weight: bold; margin-bottom: 8px;">📜 戰鬥與事件紀錄</div>
+      <div class="log-box" id="log-box">歡迎來到擲雙骰大富翁！點擊「擲出雙骰」開始你的冒險吧！<br></div>
+    </div>
+  </div>
+
+  <script>
+    const tiles = [
+      { name: "🏁 起點", type: "t-start", desc: "冒險出發" },
+      { name: "🌿 草原", type: "t-normal", desc: "安全區域" },
+      { name: "🟣 魔法紫", type: "t-purple", desc: "3回合一骰必6", skill: "purple" },
+      { name: "🌲 森林", type: "t-normal", desc: "安全區域" },
+      { name: "🔵 星空藍", type: "t-blue", desc: "1回合必出豹子", skill: "blue" },
+      { name: "⛰️ 山谷", type: "t-normal", desc: "安全區域" },
+      { name: "🔴 異常紅", type: "t-red", desc: "1回合電腦定身", skill: "red" },
+      { name: "🏜️ 沙漠", type: "t-normal", desc: "安全區域" },
+      { name: "🟡 幸運金", type: "t-gold", desc: "3回合電腦重擲", skill: "gold" },
+      { name: "🏰 古堡", type: "t-normal", desc: "安全區域" },
+      { name: "🟣 魔法紫", type: "t-purple", desc: "3回合一骰必6", skill: "purple" },
+      { name: "🟡 幸運金", type: "t-gold", desc: "3回合電腦重擲", skill: "gold" }
+    ];
+
+    let pSteps = 0, cSteps = 0;
+    let pWins = 0, cWins = 0;
+    const GOAL = 24; // 12格 * 2圈
+    let buffs = { purple: 0, blue: 0, red: 0, gold: 0 };
+    let gameOver = false;
+
+    function renderBoard() {
+      const boardEl = document.getElementById("board");
+      boardEl.innerHTML = "";
+      const pIdx = pSteps % 12;
+      const cIdx = cSteps % 12;
+
+      tiles.forEach((t, i) => {
+        const div = document.createElement("div");
+        div.className = `tile ${t.type}`;
+        let tokens = "";
+        if (pIdx === i) tokens += `<span class="token-p">🧑你</span>`;
+        if (cIdx === i) tokens += `<span class="token-c">🤖電腦</span>`;
+        div.innerHTML = `
+          <div class="tile-title">${i}. ${t.name}</div>
+          <div class="tokens">${tokens || "&nbsp;"}</div>
+          <div class="tile-desc">${t.desc}</div>
+        `;
+        boardEl.appendChild(div);
+      });
+
+      document.getElementById("p-lap").innerText = `第 ${Math.min(2, Math.floor(pSteps / 12) + 1)} 圈`;
+      document.getElementById("p-pos").innerText = `${pSteps}/${GOAL}`;
+      document.getElementById("c-lap").innerText = `第 ${Math.min(2, Math.floor(cSteps / 12) + 1)} 圈`;
+      document.getElementById("c-pos").innerText = `${cSteps}/${GOAL}`;
+      document.getElementById("p-wins").innerText = pWins;
+      document.getElementById("c-wins").innerText = cWins;
+
+      let active = [];
+      if (buffs.purple > 0) active.push(`🟣魔法紫(${buffs.purple})`);
+      if (buffs.blue > 0) active.push(`🔵星空藍(${buffs.blue})`);
+      if (buffs.red > 0) active.push(`🔴異常紅(${buffs.red})`);
+      if (buffs.gold > 0) active.push(`🟡幸運金(${buffs.gold})`);
+      document.getElementById("p-buff").innerText = active.length ? `生效技能：${active.join("、")}` : "狀態：無特殊技能";
+      document.getElementById("c-buff").innerText = buffs.red > 0 ? "⚠️ 系統異常：本回合無法前進" : (buffs.gold > 0 ? "⚠️ 受幸運金影響" : "狀態：正常");
+    }
+
+    function addLog(msg) {
+      const box = document.getElementById("log-box");
+      box.innerHTML += msg + "<br>";
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function randDie() { return Math.floor(Math.random() * 6) + 1; }
+
+    function playRound() {
+      if (gameOver) {
+        pSteps = 0; cSteps = 0; pWins = 0; cWins = 0;
